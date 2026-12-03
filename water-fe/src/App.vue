@@ -58,6 +58,7 @@ import {
   type Workspace,
   type WorkspaceFileContent,
   type WorkspaceFileItem,
+  type VersionInfo,
 } from './api'
 
 type ChatBlock = {
@@ -272,6 +273,10 @@ const authPIN = ref('')
 const authError = ref('')
 const authLockedUntil = ref(0)
 const authStatus = ref<AuthStatus | null>(null)
+const authAnimationEnabledStorageKey = 'water-auth-animation-enabled'
+const authAnimationEnabled = ref(loadAuthAnimationEnabled())
+const versionInfo = ref<VersionInfo>({ version: 'dev', releases: [] })
+const versionModalOpen = ref(false)
 const wsConnected = ref(false)
 const taskModalOpen = ref(false)
 const taskSubmitting = ref(false)
@@ -426,6 +431,8 @@ const customCursorSupported = ref(false)
 const customCursorVisible = ref(false)
 const customCursorPressed = ref(false)
 const customCursorInteractive = ref(false)
+const customCursorEnabledStorageKey = 'water-ui-custom-cursor-enabled'
+const customCursorEnabled = ref(loadCustomCursorEnabled())
 const waterPetPoked = ref(false)
 const waterPetMoodIndex = ref(0)
 const waterPetDragging = ref(false)
@@ -867,6 +874,16 @@ function loadWaterPetEnabled() {
   return stored !== 'false'
 }
 
+function loadAuthAnimationEnabled() {
+  if (typeof window === 'undefined') return true
+  return window.localStorage.getItem(authAnimationEnabledStorageKey) !== 'false'
+}
+
+function loadCustomCursorEnabled() {
+  if (typeof window === 'undefined') return true
+  return window.localStorage.getItem(customCursorEnabledStorageKey) !== 'false'
+}
+
 function selectTheme(name: ThemeName) {
   selectedThemeName.value = name
 }
@@ -938,7 +955,7 @@ function hideCustomCursor() {
 }
 
 function syncCustomCursorSupport() {
-  customCursorSupported.value = canUseCustomCursor() && authUnlocked.value
+  customCursorSupported.value = customCursorEnabled.value && canUseCustomCursor() && authUnlocked.value
   if (typeof document !== 'undefined') {
     document.body.classList.toggle('water-cursor-mode', customCursorSupported.value)
   }
@@ -3366,6 +3383,15 @@ watch(authUnlocked, () => {
   syncCustomCursorSupport()
 })
 
+watch(customCursorEnabled, (enabled) => {
+  window.localStorage.setItem(customCursorEnabledStorageKey, String(enabled))
+  syncCustomCursorSupport()
+})
+
+watch(authAnimationEnabled, (enabled) => {
+  window.localStorage.setItem(authAnimationEnabledStorageKey, String(enabled))
+})
+
 watch(waterPetEnabled, (enabled) => {
   window.localStorage.setItem(waterPetEnabledStorageKey, String(enabled))
   if (!enabled) {
@@ -3399,6 +3425,9 @@ watch(effectiveRightPanelWidth, () => {
 })
 
 onMounted(() => {
+  void api.getVersion().then((data) => {
+    versionInfo.value = data
+  }).catch(() => undefined)
   void (async () => {
     await refreshAuthStatus()
     if (authUnlocked.value) {
@@ -3463,8 +3492,8 @@ onBeforeUnmount(() => {
 
 <template>
   <a-config-provider :theme="antdTheme">
-    <main v-if="!authReady" class="auth-shell" :data-theme="selectedThemeName">
-      <WaterAuthScene :theme="selectedThemeName" />
+    <main v-if="!authReady" class="auth-shell" :class="{ 'animations-off': !authAnimationEnabled }" :data-theme="selectedThemeName">
+      <WaterAuthScene :theme="selectedThemeName" :animated="authAnimationEnabled" />
       <section class="auth-card">
         <div class="auth-brand">
           <span class="auth-brand-mark" aria-hidden="true">
@@ -3479,8 +3508,8 @@ onBeforeUnmount(() => {
       </section>
     </main>
 
-    <main v-else-if="!authUnlocked" class="auth-shell" :data-theme="selectedThemeName">
-      <WaterAuthScene :theme="selectedThemeName" />
+    <main v-else-if="!authUnlocked" class="auth-shell" :class="{ 'animations-off': !authAnimationEnabled }" :data-theme="selectedThemeName">
+      <WaterAuthScene :theme="selectedThemeName" :animated="authAnimationEnabled" />
       <section class="auth-card">
         <div class="auth-brand">
           <span class="auth-brand-mark" aria-hidden="true">
@@ -3529,6 +3558,15 @@ onBeforeUnmount(() => {
             解锁
           </a-button>
         </form>
+        <div class="auth-options">
+          <button class="auth-option-button" type="button" @click="authAnimationEnabled = !authAnimationEnabled">
+            <span class="auth-option-indicator" :class="{ active: authAnimationEnabled }" aria-hidden="true"></span>
+            {{ authAnimationEnabled ? '关闭水景动画' : '开启水景动画' }}
+          </button>
+          <button class="version-button" type="button" @click="versionModalOpen = true">
+            {{ versionInfo.version }}
+          </button>
+        </div>
       </section>
     </main>
 
@@ -3660,6 +3698,9 @@ onBeforeUnmount(() => {
               <h1>{{ productName }}</h1>
               <p>{{ productTagline }}</p>
             </div>
+            <button class="version-button workspace-version-button" type="button" @click="versionModalOpen = true">
+              {{ versionInfo.version }}
+            </button>
           </section>
 
           <section class="nav-section">
@@ -4600,6 +4641,23 @@ onBeforeUnmount(() => {
                       <i aria-hidden="true"></i>
                     </button>
                   </div>
+                  <div class="settings-toggle-row">
+                    <div class="settings-toggle-copy">
+                      <strong>显示水滴鼠标</strong>
+                      <small>关闭后使用系统默认鼠标，减少指针跟随带来的延迟。</small>
+                    </div>
+                    <button
+                      class="settings-toggle-switch"
+                      :class="{ active: customCursorEnabled }"
+                      type="button"
+                      role="switch"
+                      :aria-checked="customCursorEnabled"
+                      @click="customCursorEnabled = !customCursorEnabled"
+                    >
+                      <span>{{ customCursorEnabled ? '已开启' : '已关闭' }}</span>
+                      <i aria-hidden="true"></i>
+                    </button>
+                  </div>
                   <div class="theme-grid">
                     <button
                       v-for="item in themeOptions"
@@ -5032,5 +5090,34 @@ onBeforeUnmount(() => {
         </a-space>
       </a-modal>
     </main>
+
+    <a-modal
+      v-model:open="versionModalOpen"
+      title="版本记录"
+      :footer="null"
+      :mask-closable="true"
+      width="680px"
+    >
+      <div class="version-dialog">
+        <div class="version-dialog-current">
+          <span>当前版本</span>
+          <strong>{{ versionInfo.version }}</strong>
+        </div>
+        <a-empty v-if="versionInfo.releases.length === 0" description="暂无版本记录" />
+        <a-collapse v-else accordion ghost>
+          <a-collapse-panel v-for="release in versionInfo.releases" :key="release.version">
+            <template #header>
+              <div class="version-release-header">
+                <strong>{{ release.version }}</strong>
+                <small>{{ release.date }}</small>
+              </div>
+            </template>
+            <ul class="version-change-list">
+              <li v-for="change in release.changes" :key="change">{{ change }}</li>
+            </ul>
+          </a-collapse-panel>
+        </a-collapse>
+      </div>
+    </a-modal>
   </a-config-provider>
 </template>

@@ -8,6 +8,8 @@ VERSION="${1:-}"
 OUTPUT_DIR="$PROJECT_ROOT/output/release"
 STAGING_ROOT="$PROJECT_ROOT/output/release-staging"
 EMBED_DIR="$PROJECT_ROOT/water-be/internal/web/dist"
+VERSION_DIR="$PROJECT_ROOT/water-be/internal/version"
+VERSION_CHANGELOG="$VERSION_DIR/changelog.md"
 
 if [[ ! "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
   printf '版本必须使用 SemVer 标签，例如 v0.1.0 或 v0.1.0-rc.1。\n' >&2
@@ -28,7 +30,10 @@ restore_embed_dir() {
   mkdir -p "$EMBED_DIR"
   printf '%s\n' 'The production frontend is generated here before building the single Water binary.' > "$EMBED_DIR/placeholder.txt"
 }
-trap 'restore_embed_dir; rm -rf "$STAGING_ROOT"' EXIT
+restore_version_changelog() {
+  printf '%s\n' '## [Unreleased]' > "$VERSION_CHANGELOG"
+}
+trap 'restore_embed_dir; restore_version_changelog; rm -rf "$STAGING_ROOT"' EXIT
 
 printf '构建前端生产包...\n'
 (
@@ -40,6 +45,7 @@ printf '构建前端生产包...\n'
 rm -rf "$EMBED_DIR"
 mkdir -p "$EMBED_DIR"
 cp -R "$PROJECT_ROOT/water-fe/dist/." "$EMBED_DIR/"
+cp "$PROJECT_ROOT/CHANGELOG.md" "$VERSION_CHANGELOG"
 
 targets=(
   "linux amd64"
@@ -60,7 +66,7 @@ for target in "${targets[@]}"; do
     CGO_ENABLED=0 GOOS="$target_os" GOARCH="$target_arch" go build \
       -tags='netgo osusergo' \
       -trimpath \
-      -ldflags="-s -w -X main.buildVersion=$VERSION" \
+      -ldflags="-s -w -X github.com/ligson/water/water-be/internal/version.Current=$VERSION" \
       -o "$package_stage/water" \
       ./cmd/water
   )

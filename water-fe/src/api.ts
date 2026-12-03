@@ -176,6 +176,17 @@ export interface AuthSession {
   expiresAt: string
 }
 
+export interface ReleaseNote {
+  version: string
+  date: string
+  changes: string[]
+}
+
+export interface VersionInfo {
+  version: string
+  releases: ReleaseNote[]
+}
+
 const API_BASE = import.meta.env.VITE_API_BASE ?? ''
 const ACCESS_TOKEN_KEY = 'water-access-token'
 
@@ -241,6 +252,7 @@ async function download(path: string): Promise<Blob> {
 }
 
 export const api = {
+  getVersion: () => request<VersionInfo>('/api/version'),
   authStatus: () => request<AuthStatus>('/api/auth/status'),
   unlockAuth: (pin: string) =>
     request<AuthSession>('/api/auth/unlock', {

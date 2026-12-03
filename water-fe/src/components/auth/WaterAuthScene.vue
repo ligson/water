@@ -35,6 +35,7 @@ type FishMotionState = {
 
 const props = defineProps<{
   theme: string
+  animated: boolean
 }>()
 
 const rootRef = ref<HTMLElement | null>(null)
@@ -567,6 +568,7 @@ function updateFishMotion(time: number, deltaSeconds: number) {
 }
 
 async function initScene() {
+  if (!props.animated) return
   const canvas = canvasRef.value
   const root = rootRef.value
   if (!canvas || !root) return
@@ -685,6 +687,32 @@ async function initScene() {
   animate()
 }
 
+function disposeScene() {
+  if (frameId !== undefined) window.cancelAnimationFrame(frameId)
+  frameId = undefined
+  resizeObserver?.disconnect()
+  resizeObserver = undefined
+  window.removeEventListener('pointermove', handlePointerMove)
+  window.removeEventListener('pointerdown', handlePointerDown)
+  waterPlane?.geometry.dispose()
+  waterPlane?.material.dispose()
+  waterPlane = undefined
+  stonesTexture?.dispose()
+  kohakuKoiTexture?.dispose()
+  showaKoiTexture?.dispose()
+  yamabukiKoiTexture?.dispose()
+  shiroKoiTexture?.dispose()
+  stonesTexture = undefined
+  kohakuKoiTexture = undefined
+  showaKoiTexture = undefined
+  yamabukiKoiTexture = undefined
+  shiroKoiTexture = undefined
+  renderer?.dispose()
+  renderer = undefined
+  scene = undefined
+  camera = undefined
+}
+
 function resizeRenderer() {
   const root = rootRef.value
   if (!renderer || !waterPlane || !root) return
@@ -747,6 +775,16 @@ function animate() {
 
 watch(palette, applyPalette)
 
+watch(() => props.animated, (animated) => {
+  if (animated) {
+    destroyed = false
+    void initScene()
+    return
+  }
+  destroyed = true
+  disposeScene()
+})
+
 onMounted(() => {
   destroyed = false
   void initScene()
@@ -754,24 +792,13 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   destroyed = true
-  if (frameId !== undefined) window.cancelAnimationFrame(frameId)
-  resizeObserver?.disconnect()
-  window.removeEventListener('pointermove', handlePointerMove)
-  window.removeEventListener('pointerdown', handlePointerDown)
-  waterPlane?.geometry.dispose()
-  waterPlane?.material.dispose()
-  stonesTexture?.dispose()
-  kohakuKoiTexture?.dispose()
-  showaKoiTexture?.dispose()
-  yamabukiKoiTexture?.dispose()
-  shiroKoiTexture?.dispose()
-  renderer?.dispose()
+  disposeScene()
 })
 </script>
 
 <template>
-  <div ref="rootRef" class="water-auth-scene" :style="sceneStyle" aria-hidden="true">
-    <canvas ref="canvasRef" class="water-auth-scene-canvas"></canvas>
+  <div ref="rootRef" class="water-auth-scene" :class="{ 'is-static': !animated }" :style="sceneStyle" aria-hidden="true">
+    <canvas v-if="animated" ref="canvasRef" class="water-auth-scene-canvas"></canvas>
     <div class="water-auth-scene-overlay"></div>
   </div>
 </template>
@@ -802,5 +829,13 @@ onBeforeUnmount(() => {
   background:
     radial-gradient(circle at 50% 44%, transparent 0, transparent 38%, rgba(2, 22, 29, 0.08) 100%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 22%, rgba(2, 20, 27, 0.08));
+}
+
+.water-auth-scene.is-static {
+  background: var(--page-bg);
+}
+
+.water-auth-scene.is-static .water-auth-scene-overlay {
+  display: none;
 }
 </style>

@@ -15,15 +15,14 @@ import (
 	"github.com/ligson/water/water-be/internal/auth"
 	"github.com/ligson/water/water-be/internal/config"
 	"github.com/ligson/water/water-be/internal/store"
+	"github.com/ligson/water/water-be/internal/version"
 )
-
-var buildVersion = "dev"
 
 func main() {
 	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{
 		Level: slog.LevelInfo,
 	}))
-	logger.Info("若水 starting", "version", buildVersion)
+	logger.Info("若水 starting", "version", version.Current)
 
 	configPath := flag.String("config", "", "path to config.yaml")
 	flag.Parse()

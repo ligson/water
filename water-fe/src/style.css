@@ -93,6 +93,20 @@ textarea {
   isolation: isolate;
 }
 
+.auth-shell.animations-off,
+.auth-shell.animations-off * {
+  animation: none !important;
+  transition: none !important;
+}
+
+.auth-shell.animations-off {
+  background: var(--page-bg);
+}
+
+.auth-shell.animations-off::before {
+  display: none;
+}
+
 .auth-shell::before {
   content: '';
   position: absolute;
@@ -272,6 +286,92 @@ textarea {
   margin: 0;
   color: var(--status-danger);
   font-size: 13px;
+}
+
+.auth-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: -4px;
+}
+
+.auth-option-button,
+.version-button {
+  border: 0;
+  padding: 0;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.auth-option-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.auth-option-button:hover,
+.version-button:hover {
+  color: var(--brand);
+}
+
+.auth-option-indicator {
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--surface);
+}
+
+.auth-option-indicator.active {
+  border-color: var(--brand);
+  background: var(--brand);
+  box-shadow: inset 0 0 0 2px var(--surface);
+}
+
+.workspace-version-button {
+  margin-left: auto;
+  align-self: flex-start;
+}
+
+.version-dialog {
+  display: grid;
+  gap: 14px;
+  max-height: min(68vh, 640px);
+  overflow: auto;
+}
+
+.version-dialog-current {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-soft);
+}
+
+.version-dialog-current span,
+.version-release-header small {
+  color: var(--muted);
+}
+
+.version-release-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.version-change-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 20px;
+  color: var(--muted);
+  line-height: 1.6;
 }
 
 .auth-lockout {

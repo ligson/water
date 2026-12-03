@@ -86,6 +86,8 @@ func (r *Router) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	switch req.URL.Path {
 	case "/api/health":
 		r.handleHealth(w, req)
+	case "/api/version":
+		r.handleVersion(w, req)
 	case "/api/providers":
 		r.handleProviders(w, req)
 	case "/api/provider-models":
@@ -168,7 +170,7 @@ func (r *Router) skillStore() *skill.Store {
 }
 
 func (r *Router) isPublicRoute(path string) bool {
-	if path == "/api/health" || path == "/api/auth/status" || path == "/api/auth/unlock" {
+	if path == "/api/health" || path == "/api/version" || path == "/api/auth/status" || path == "/api/auth/unlock" {
 		return true
 	}
 	return !strings.HasPrefix(path, "/api/") && !strings.HasPrefix(path, "/ws/")
